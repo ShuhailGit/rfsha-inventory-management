@@ -1,0 +1,1071 @@
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rfshaa — Inventory Management</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c0f;
+    --surface: #111318;
+    --card: #161b22;
+    --border: #21262d;
+    --accent: #f0b429;
+    --accent2: #3ecf8e;
+    --danger: #ff4d4f;
+    --warn: #fa8c16;
+    --text: #e6edf3;
+    --muted: #7d8590;
+    --highlight: rgba(240,180,41,0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 13px;
+  }
+
+  /* HEADER */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 20px;
+    letter-spacing: -0.5px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-dot {
+    width: 8px; height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .server-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 10px;
+  }
+
+  .server-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--muted);
+  }
+
+  .server-dot.online { background: var(--accent2); }
+  .server-dot.offline { background: var(--danger); }
+
+  /* LAYOUT */
+  .wrapper {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 28px 32px;
+  }
+
+  /* STATS GRID */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .stat-card:hover { border-color: var(--accent); }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .stat-card:hover::before { opacity: 1; }
+
+  .stat-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .stat-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .stat-card.warn .stat-value { color: var(--warn); }
+  .stat-card.green .stat-value { color: var(--accent2); }
+
+  .stat-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  /* TOOLBAR */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .toolbar-left { flex: 1; display: flex; gap: 10px; align-items: center; }
+
+  .search-wrap {
+    position: relative;
+    flex: 1;
+    max-width: 360px;
+  }
+
+  .search-wrap input {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 9px 12px 9px 36px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .search-wrap input:focus { border-color: var(--accent); }
+
+  .search-icon {
+    position: absolute;
+    left: 12px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  select {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 9px 12px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+
+  select:focus { border-color: var(--accent); }
+
+  .btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    padding: 9px 18px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    transition: all 0.15s;
+    font-weight: 500;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #0a0c0f;
+  }
+
+  .btn-primary:hover { background: #e8a800; transform: translateY(-1px); }
+
+  .btn-ghost {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-danger {
+    background: rgba(255,77,79,0.1);
+    color: var(--danger);
+    border: 1px solid rgba(255,77,79,0.2);
+  }
+
+  .btn-danger:hover { background: rgba(255,77,79,0.2); }
+
+  .btn-success {
+    background: rgba(62,207,142,0.1);
+    color: var(--accent2);
+    border: 1px solid rgba(62,207,142,0.2);
+  }
+
+  .btn-success:hover { background: rgba(62,207,142,0.2); }
+
+  /* TABLE */
+  .table-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  thead th {
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    padding: 12px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+    animation: rowIn 0.3s ease both;
+  }
+
+  @keyframes rowIn {
+    from { opacity: 0; transform: translateX(-8px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--highlight); }
+
+  td {
+    padding: 13px 16px;
+    vertical-align: middle;
+    font-size: 12px;
+  }
+
+  .item-name {
+    font-weight: 500;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+  }
+
+  .sku-badge {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .cat-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .cat-Electronics { background: rgba(83,130,243,0.15); color: #5382f3; }
+  .cat-Furniture { background: rgba(175,143,106,0.15); color: #af8f6a; }
+  .cat-Stationery { background: rgba(143,188,143,0.15); color: #8fbc8f; }
+  .cat-Other { background: rgba(125,133,144,0.15); color: var(--muted); }
+
+  .qty-cell { font-family: 'Syne', sans-serif; font-weight: 600; font-size: 15px; }
+  .qty-low { color: var(--danger); }
+  .qty-warn { color: var(--warn); }
+  .qty-ok { color: var(--accent2); }
+
+  .price-cell { color: var(--accent); }
+
+  .stock-bar-wrap { width: 80px; }
+  .stock-bar {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-top: 4px;
+  }
+  .stock-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+
+  .actions-cell { display: flex; gap: 6px; align-items: center; }
+
+  .btn-sm {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-weight: 500;
+  }
+
+  .btn-edit {
+    background: rgba(240,180,41,0.1);
+    color: var(--accent);
+    border: 1px solid rgba(240,180,41,0.2);
+  }
+
+  .btn-edit:hover { background: rgba(240,180,41,0.2); }
+
+  .btn-del {
+    background: rgba(255,77,79,0.1);
+    color: var(--danger);
+    border: 1px solid rgba(255,77,79,0.15);
+  }
+
+  .btn-del:hover { background: rgba(255,77,79,0.2); }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+
+  .modal-overlay.active { display: flex; }
+
+  .modal {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    width: 520px;
+    max-width: 95vw;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.6);
+    animation: modalIn 0.2s ease;
+  }
+
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.95) translateY(10px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .modal-header {
+    padding: 24px 24px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+
+  .modal-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .modal-close {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 20px;
+    cursor: pointer;
+    line-height: 1;
+    padding: 4px;
+    border-radius: 4px;
+    transition: color 0.15s;
+  }
+
+  .modal-close:hover { color: var(--text); }
+
+  .modal-body { padding: 20px 24px 24px; }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1 / -1; }
+
+  .form-group label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+  }
+
+  .form-group input, .form-group select {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 9px 12px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .form-group input:focus { border-color: var(--accent); }
+
+  .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+  }
+
+  /* CONFIRM MODAL */
+  .confirm-modal {
+    width: 360px;
+    padding: 28px;
+    text-align: center;
+  }
+
+  .confirm-icon {
+    font-size: 40px;
+    margin-bottom: 12px;
+  }
+
+  .confirm-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .confirm-text { color: var(--muted); font-size: 12px; line-height: 1.6; margin-bottom: 20px; }
+
+  .confirm-btns { display: flex; gap: 10px; justify-content: center; }
+
+  /* TOAST */
+  .toast-area {
+    position: fixed;
+    bottom: 28px;
+    right: 28px;
+    z-index: 500;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    pointer-events: none;
+  }
+
+  .toast {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    animation: toastIn 0.3s ease;
+    pointer-events: all;
+    min-width: 260px;
+  }
+
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateX(20px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .toast.success { border-color: rgba(62,207,142,0.3); }
+  .toast.error { border-color: rgba(255,77,79,0.3); }
+  .toast.warn { border-color: rgba(250,140,22,0.3); }
+
+  .toast-icon { font-size: 16px; }
+
+  /* EMPTY */
+  .empty-state {
+    padding: 60px;
+    text-align: center;
+    color: var(--muted);
+  }
+
+  .empty-state .icon { font-size: 40px; margin-bottom: 12px; }
+  .empty-state p { font-size: 13px; }
+
+  /* LOW STOCK TAG */
+  .low-tag {
+    font-size: 9px;
+    background: rgba(255,77,79,0.1);
+    color: var(--danger);
+    border: 1px solid rgba(255,77,79,0.2);
+    padding: 1px 6px;
+    border-radius: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-left: 6px;
+  }
+
+  /* CATEGORY FILTERS */
+  .filter-pills {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .pill {
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .pill:hover { border-color: var(--accent); color: var(--accent); }
+  .pill.active { background: var(--accent); color: #0a0c0f; border-color: var(--accent); font-weight: 600; }
+
+  /* OFFLINE BANNER */
+  .offline-banner {
+    background: rgba(255,77,79,0.1);
+    border: 1px solid rgba(255,77,79,0.3);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    color: #ff6b6d;
+    font-size: 12px;
+    line-height: 1.7;
+    display: none;
+  }
+
+  .offline-banner.show { display: block; }
+
+  .offline-banner strong { color: var(--danger); }
+
+  code {
+    background: rgba(255,255,255,0.06);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+  }
+
+  @media (max-width: 900px) {
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .wrapper { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-dot" id="serverDot"></div>
+    StockHQ
+  </div>
+  <div class="header-right">
+    <div class="server-badge">
+      <div class="server-dot" id="serverStatus"></div>
+      <span id="serverLabel">Connecting…</span>
+    </div>
+    <span>Python + SQLite</span>
+  </div>
+</header>
+
+<div class="wrapper">
+
+  <!-- Offline Banner -->
+  <div class="offline-banner" id="offlineBanner">
+    <strong>⚠ Backend not connected.</strong> This UI uses a <strong>local demo mode</strong> with mock data so you can explore the interface.<br>
+    To connect the real Python/SQLite backend, run: <code>python3 inventory_backend.py</code> — server starts on port <code>8765</code>.
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-grid" id="statsGrid">
+    <div class="stat-card">
+      <div class="stat-label">Total SKUs</div>
+      <div class="stat-value" id="s-items">—</div>
+      <div class="stat-sub">unique products</div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-label">Total Units</div>
+      <div class="stat-value" id="s-qty">—</div>
+      <div class="stat-sub">in stock</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Inventory Value</div>
+      <div class="stat-value" id="s-value">—</div>
+      <div class="stat-sub">AUD</div>
+    </div>
+    <div class="stat-card warn">
+      <div class="stat-label">Low Stock Alerts</div>
+      <div class="stat-value" id="s-low">—</div>
+      <div class="stat-sub">items need reorder</div>
+    </div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="toolbar-left">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" placeholder="Search by name, SKU, supplier…" oninput="renderTable()">
+      </div>
+      <div class="filter-pills" id="catPills">
+        <div class="pill active" data-cat="All" onclick="setCat(this)">All</div>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="openAddModal()">
+      <span>＋</span> Add Item
+    </button>
+    <button class="btn btn-ghost" onclick="exportCSV()">
+      ↓ Export CSV
+    </button>
+  </div>
+
+  <!-- Table -->
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Item / SKU</th>
+          <th>Category</th>
+          <th>Qty</th>
+          <th>Stock Level</th>
+          <th>Unit Price (AUD)</th>
+          <th>Total Value</th>
+          <th>Supplier</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="inventoryBody">
+        <tr><td colspan="8"><div class="empty-state"><div class="icon">⏳</div><p>Loading inventory…</p></div></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<!-- Add/Edit Modal -->
+<div class="modal-overlay" id="itemModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">Add Item</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>Item Name *</label>
+          <input type="text" id="f-name" placeholder="e.g. Laptop Pro 15">
+        </div>
+        <div class="form-group">
+          <label>Category *</label>
+          <select id="f-cat">
+            <option>Electronics</option>
+            <option>Furniture</option>
+            <option>Stationery</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>SKU</label>
+          <input type="text" id="f-sku" placeholder="e.g. LAP-001">
+        </div>
+        <div class="form-group">
+          <label>Quantity *</label>
+          <input type="number" id="f-qty" min="0" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label>Unit Price (AUD) *</label>
+          <input type="number" id="f-price" min="0" step="0.01" placeholder="0.00">
+        </div>
+        <div class="form-group">
+          <label>Low Stock Alert</label>
+          <input type="number" id="f-threshold" min="0" placeholder="10">
+        </div>
+        <div class="form-group full">
+          <label>Supplier</label>
+          <input type="text" id="f-supplier" placeholder="Supplier name">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveItem()">Save Item</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirm Modal -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal">
+    <div class="confirm-modal">
+      <div class="confirm-icon">🗑️</div>
+      <div class="confirm-title">Delete Item?</div>
+      <div class="confirm-text" id="confirmText">This action cannot be undone.</div>
+      <div class="confirm-btns">
+        <button class="btn btn-ghost" onclick="closeConfirm()">Cancel</button>
+        <button class="btn btn-danger" onclick="confirmDelete()">Delete</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Area -->
+<div class="toast-area" id="toastArea"></div>
+
+<script>
+const API = 'http://localhost:8765';
+let items = [];
+let editId = null;
+let deleteId = null;
+let filterCat = 'All';
+let isOnline = false;
+
+// ─── Demo data (used when backend is offline) ──────────────────
+const DEMO = [
+  {id:1, name:"Laptop Pro 15", category:"Electronics", quantity:45, unit_price:1299.99, supplier:"TechSupply Co", sku:"LAP-001", low_stock_threshold:5},
+  {id:2, name:"Wireless Mouse", category:"Electronics", quantity:8, unit_price:29.99, supplier:"TechSupply Co", sku:"MOU-002", low_stock_threshold:20},
+  {id:3, name:"Office Chair", category:"Furniture", quantity:18, unit_price:349.99, supplier:"FurniturePlus", sku:"CHR-003", low_stock_threshold:5},
+  {id:4, name:"A4 Paper Ream", category:"Stationery", quantity:8, unit_price:12.99, supplier:"PaperWorld", sku:"PAP-004", low_stock_threshold:15},
+  {id:5, name:"USB-C Hub", category:"Electronics", quantity:67, unit_price:49.99, supplier:"TechSupply Co", sku:"HUB-005", low_stock_threshold:10},
+  {id:6, name:"Standing Desk", category:"Furniture", quantity:12, unit_price:599.99, supplier:"FurniturePlus", sku:"DSK-006", low_stock_threshold:3},
+  {id:7, name:"Notebook Set", category:"Stationery", quantity:200, unit_price:5.99, supplier:"PaperWorld", sku:"NTB-007", low_stock_threshold:30},
+  {id:8, name:'Monitor 27"', category:"Electronics", quantity:32, unit_price:449.99, supplier:"TechSupply Co", sku:"MON-008", low_stock_threshold:5},
+];
+let demoNextId = 9;
+
+// ─── API helpers ─────────────────────────────────────────────────
+async function apiGet(path) {
+  const r = await fetch(API + path);
+  return r.json();
+}
+
+async function apiPost(path, body) {
+  const r = await fetch(API + path, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  return r.json();
+}
+
+async function apiPut(path, body) {
+  const r = await fetch(API + path, { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  return r.json();
+}
+
+async function apiDel(path) {
+  const r = await fetch(API + path, { method:'DELETE' });
+  return r.json();
+}
+
+// ─── Demo mode operations ─────────────────────────────────────────
+function demoAdd(data) {
+  const item = { id: demoNextId++, ...data, quantity: +data.quantity, unit_price: +data.unit_price, low_stock_threshold: +(data.low_stock_threshold||10) };
+  DEMO.unshift(item);
+  return item.id;
+}
+
+function demoUpdate(id, data) {
+  const i = DEMO.findIndex(x => x.id === id);
+  if (i >= 0) DEMO[i] = { ...DEMO[i], ...data, quantity: +data.quantity, unit_price: +data.unit_price, low_stock_threshold: +(data.low_stock_threshold||10) };
+}
+
+function demoDelete(id) {
+  const i = DEMO.findIndex(x => x.id === id);
+  if (i >= 0) DEMO.splice(i, 1);
+}
+
+// ─── Server check ─────────────────────────────────────────────────
+async function checkServer() {
+  try {
+    await fetch(API + '/stats', { signal: AbortSignal.timeout(2000) });
+    isOnline = true;
+  } catch { isOnline = false; }
+  document.getElementById('serverStatus').className = 'server-dot ' + (isOnline ? 'online' : 'offline');
+  document.getElementById('serverLabel').textContent = isOnline ? 'Python server online' : 'Demo mode';
+  document.getElementById('offlineBanner').classList.toggle('show', !isOnline);
+}
+
+// ─── Load data ────────────────────────────────────────────────────
+async function loadData() {
+  await checkServer();
+  if (isOnline) {
+    items = await apiGet('/items');
+    updateStats(await apiGet('/stats'));
+  } else {
+    items = [...DEMO];
+    updateStatsFromItems();
+  }
+  buildCatPills();
+  renderTable();
+}
+
+function updateStats(s) {
+  document.getElementById('s-items').textContent = s.total_items;
+  document.getElementById('s-qty').textContent = s.total_qty.toLocaleString();
+  document.getElementById('s-value').textContent = '$' + s.total_value.toLocaleString('en-AU', {minimumFractionDigits:2});
+  document.getElementById('s-low').textContent = s.low_stock;
+}
+
+function updateStatsFromItems() {
+  const src = isOnline ? items : DEMO;
+  const total_value = src.reduce((a,x) => a + x.quantity * x.unit_price, 0);
+  const low = src.filter(x => x.quantity <= x.low_stock_threshold).length;
+  document.getElementById('s-items').textContent = src.length;
+  document.getElementById('s-qty').textContent = src.reduce((a,x) => a + x.quantity, 0).toLocaleString();
+  document.getElementById('s-value').textContent = '$' + total_value.toLocaleString('en-AU', {minimumFractionDigits:2});
+  document.getElementById('s-low').textContent = low;
+}
+
+// ─── Categories ────────────────────────────────────────────────────
+function buildCatPills() {
+  const cats = [...new Set(items.map(x => x.category))];
+  const wrap = document.getElementById('catPills');
+  wrap.innerHTML = '<div class="pill active" data-cat="All" onclick="setCat(this)">All</div>';
+  cats.forEach(c => {
+    const d = document.createElement('div');
+    d.className = 'pill';
+    d.dataset.cat = c;
+    d.textContent = c;
+    d.onclick = function() { setCat(this); };
+    wrap.appendChild(d);
+  });
+}
+
+function setCat(el) {
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  filterCat = el.dataset.cat;
+  renderTable();
+}
+
+// ─── Table render ──────────────────────────────────────────────────
+function renderTable() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const src = isOnline ? items : DEMO;
+  let filtered = src.filter(x => {
+    const match = [x.name, x.sku, x.supplier, x.category].join(' ').toLowerCase().includes(q);
+    const catMatch = filterCat === 'All' || x.category === filterCat;
+    return match && catMatch;
+  });
+
+  const tbody = document.getElementById('inventoryBody');
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><div class="icon">📭</div><p>No items found.</p></div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map((x, i) => {
+    const maxQty = Math.max(...src.map(i => i.quantity), 1);
+    const pct = Math.round((x.quantity / maxQty) * 100);
+    const isLow = x.quantity <= x.low_stock_threshold;
+    const isWarn = x.quantity <= x.low_stock_threshold * 1.5;
+    const qtyClass = isLow ? 'qty-low' : isWarn ? 'qty-warn' : 'qty-ok';
+    const barColor = isLow ? '#ff4d4f' : isWarn ? '#fa8c16' : '#3ecf8e';
+    const total = (x.quantity * x.unit_price).toLocaleString('en-AU', {style:'currency', currency:'AUD'});
+    const catClass = x.category.replace(/\s+/g,'') || 'Other';
+
+    return `<tr style="animation-delay:${i * 0.03}s">
+      <td>
+        <div class="item-name">${x.name}${isLow ? '<span class="low-tag">Low</span>' : ''}</div>
+        <div class="sku-badge">${x.sku || '—'}</div>
+      </td>
+      <td><span class="cat-badge cat-${catClass}">${x.category}</span></td>
+      <td><span class="qty-cell ${qtyClass}">${x.quantity}</span></td>
+      <td>
+        <div class="stock-bar-wrap">
+          <div style="font-size:10px;color:var(--muted)">${pct}% of max</div>
+          <div class="stock-bar"><div class="stock-fill" style="width:${pct}%;background:${barColor}"></div></div>
+        </div>
+      </td>
+      <td class="price-cell">$${x.unit_price.toLocaleString('en-AU', {minimumFractionDigits:2})}</td>
+      <td style="color:var(--text)">${total}</td>
+      <td style="color:var(--muted)">${x.supplier || '—'}</td>
+      <td>
+        <div class="actions-cell">
+          <button class="btn-sm btn-edit" onclick="openEditModal(${x.id})">Edit</button>
+          <button class="btn-sm btn-del" onclick="openDelete(${x.id},'${x.name.replace(/'/g,"\\'")}')">Delete</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── Modal: Add ────────────────────────────────────────────────────
+function openAddModal() {
+  editId = null;
+  document.getElementById('modalTitle').textContent = 'Add New Item';
+  ['name','sku','qty','price','threshold','supplier'].forEach(f => document.getElementById('f-'+f).value = '');
+  document.getElementById('f-cat').value = 'Electronics';
+  document.getElementById('itemModal').classList.add('active');
+}
+
+// ─── Modal: Edit ───────────────────────────────────────────────────
+function openEditModal(id) {
+  const src = isOnline ? items : DEMO;
+  const item = src.find(x => x.id === id);
+  if (!item) return;
+  editId = id;
+  document.getElementById('modalTitle').textContent = 'Edit Item';
+  document.getElementById('f-name').value = item.name;
+  document.getElementById('f-cat').value = item.category;
+  document.getElementById('f-sku').value = item.sku || '';
+  document.getElementById('f-qty').value = item.quantity;
+  document.getElementById('f-price').value = item.unit_price;
+  document.getElementById('f-threshold').value = item.low_stock_threshold || 10;
+  document.getElementById('f-supplier').value = item.supplier || '';
+  document.getElementById('itemModal').classList.add('active');
+}
+
+function closeModal() {
+  document.getElementById('itemModal').classList.remove('active');
+}
+
+// ─── Save ──────────────────────────────────────────────────────────
+async function saveItem() {
+  const name = document.getElementById('f-name').value.trim();
+  const qty = document.getElementById('f-qty').value;
+  const price = document.getElementById('f-price').value;
+  if (!name || qty === '' || price === '') { toast('Fill in required fields', 'warn'); return; }
+
+  const data = {
+    name, category: document.getElementById('f-cat').value,
+    sku: document.getElementById('f-sku').value,
+    quantity: +qty, unit_price: +price,
+    low_stock_threshold: +(document.getElementById('f-threshold').value || 10),
+    supplier: document.getElementById('f-supplier').value
+  };
+
+  try {
+    if (editId) {
+      if (isOnline) { await apiPut('/items/' + editId, data); items = await apiGet('/items'); }
+      else { demoUpdate(editId, data); }
+      toast(`"${name}" updated`, 'success');
+    } else {
+      if (isOnline) { await apiPost('/items', data); items = await apiGet('/items'); }
+      else { demoAdd(data); }
+      toast(`"${name}" added`, 'success');
+    }
+    closeModal();
+    buildCatPills();
+    renderTable();
+    updateStatsFromItems();
+  } catch(e) { toast('Operation failed', 'error'); }
+}
+
+// ─── Delete ────────────────────────────────────────────────────────
+function openDelete(id, name) {
+  deleteId = id;
+  document.getElementById('confirmText').textContent = `Delete "${name}"? This action cannot be undone.`;
+  document.getElementById('confirmModal').classList.add('active');
+}
+
+function closeConfirm() {
+  document.getElementById('confirmModal').classList.remove('active');
+}
+
+async function confirmDelete() {
+  try {
+    const src = isOnline ? items : DEMO;
+    const item = src.find(x => x.id === deleteId);
+    if (isOnline) { await apiDel('/items/' + deleteId); items = await apiGet('/items'); }
+    else { demoDelete(deleteId); }
+    closeConfirm();
+    buildCatPills();
+    renderTable();
+    updateStatsFromItems();
+    toast(`"${item?.name}" deleted`, 'success');
+  } catch(e) { toast('Delete failed', 'error'); }
+}
+
+// ─── Export CSV ────────────────────────────────────────────────────
+function exportCSV() {
+  const src = isOnline ? items : DEMO;
+  const rows = [['ID','Name','Category','SKU','Quantity','Unit Price (AUD)','Total Value (AUD)','Supplier','Low Stock Threshold']];
+  src.forEach(x => rows.push([x.id, x.name, x.category, x.sku||'', x.quantity, x.unit_price.toFixed(2), (x.quantity*x.unit_price).toFixed(2), x.supplier||'', x.low_stock_threshold]));
+  const csv = rows.map(r => r.map(v => `"${v}"`).join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'inventory_' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+  toast('CSV exported', 'success');
+}
+
+// ─── Toast ─────────────────────────────────────────────────────────
+function toast(msg, type='success') {
+  const icons = {success:'✅', error:'❌', warn:'⚠️'};
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span class="toast-icon">${icons[type]}</span><span>${msg}</span>`;
+  document.getElementById('toastArea').appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+// ─── Close modal on bg click ───────────────────────────────────────
+document.getElementById('itemModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
+document.getElementById('confirmModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeConfirm(); });
+
+// ─── Init ──────────────────────────────────────────────────────────
+loadData();
+</script>
+</body>
+</html>
